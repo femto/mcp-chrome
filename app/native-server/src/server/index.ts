@@ -291,18 +291,11 @@ export class Server {
         return;
       }
 
-      reply.raw.setHeader('Content-Type', 'text/event-stream');
-      reply.raw.setHeader('Cache-Control', 'no-cache');
-      reply.raw.setHeader('Connection', 'keep-alive');
-      reply.raw.flushHeaders(); // Ensure headers are sent immediately
+      reply.hijack();
 
       try {
-        // transport.handleRequest will take over the response stream
+        // transport.handleRequest sets SSE headers and takes over the response stream
         await transport.handleRequest(request.raw, reply.raw);
-        if (!reply.sent) {
-          // If transport didn't send anything (unlikely for SSE initial handshake)
-          reply.hijack(); // Prevent Fastify from automatically sending response
-        }
       } catch (error) {
         if (!reply.raw.writableEnded) {
           reply.raw.end();
